@@ -1,0 +1,3 @@
+ambient_pt100_gain: 1.01595, ambient_pt100_offset: -1.09919
+liquid_pt1000_gain: 1.02056, liquid_pt1000_offset: -1.09772
+holder_pt100_gain: 1.01288, holder_pt100_offset: -0.70097
