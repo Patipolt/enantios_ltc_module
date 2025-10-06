@@ -248,10 +248,10 @@ void print_status() {
         printf("%.2f, %.2f, %.2f, %.2f, %.2f, %.2f, %s, %s, %s, %s, %s\n",
             controller_Tl_hat, refLiquidTempf, ambientTempf,
             holderTemp.Value, targetHolderTemp.Value, controller_rh,
-            (controller_Integral >= -19.0 && controller_Integral <= 19.0) ? "True" : "False",   // liquid temp reached steady state (integral term small enough)
+            (controller_Integral >= -19.0 && controller_Integral <= 19.0 && abs(controller_Tl_hat - refLiquidTempf) < STEADYSTATETHRESHOLD) ? "True" : "False",   // liquid temp reached steady state (integral term small enough)
             control_enabled ? "True" : "False",
             ((float)outputStageEnable.Value == 0.0) ? "Disabled" : (((float)outputStageEnable.Value == 1.0) ? "Enabled" : "Unknown"),
-            ((float)deviceStatus.Value == 1.0) ? "Ready" : (((float)deviceStatus.Value == 2.0) ? "Run" : "Unknown"),
+            ((float)deviceStatus.Value == 1.0) ? "Ready" : ((float)deviceStatus.Value == 2.0) ? "Run" : (((float)deviceStatus.Value == 3.0) ? "Error" :"Unknown"),
             ((float)temperatureIsStable.Value == 0.0) ? "Idle" : (((float)temperatureIsStable.Value == 1.0) ? "Controlling" : (((float)temperatureIsStable.Value == 2.0) ? "Stable" : "Unknown")));   // holder temp status (TEC controller)
     }
 }
@@ -394,10 +394,10 @@ void controller_task(void *pvParameters) {
                 control_signal = pi_controller.compute(refLiquidTempf, holderTemp.Value, ambientTempf, false);
                 allow_integrate = false;
             }
-            printf("%.5f, %.5f, %.5f, %.5f, %.5f, %.5f, %.5f, %d\n", 
-                liquidTempf, pi_controller.Tl_hat, refLiquidTempf, 
-                control_signal, pi_controller.Integral, holderTemp.Value, 
-                ambientTempf, allow_integrate);
+            // printf("%.5f, %.5f, %.5f, %.5f, %.5f, %.5f, %.5f, %d\n", 
+            //     liquidTempf, pi_controller.Tl_hat, refLiquidTempf, 
+            //     control_signal, pi_controller.Integral, holderTemp.Value, 
+            //     ambientTempf, allow_integrate);
             controller_Tl_hat = pi_controller.Tl_hat;
             controller_Integral = pi_controller.Integral;
             controller_rh = pi_controller.rh;
@@ -408,10 +408,10 @@ void controller_task(void *pvParameters) {
             allow_integrate = false;
             do_control = false;
             ct_counter = 0;
-            printf("%.5f, %.5f, %.5f, %.5f, %.5f, %.5f, %.5f, %d\n", 
-                liquidTempf, pi_controller.Tl_hat, refLiquidTempf, 
-                0.0f, pi_controller.Integral, holderTemp.Value, 
-                ambientTempf, allow_integrate);
+            // printf("%.5f, %.5f, %.5f, %.5f, %.5f, %.5f, %.5f, %d\n", 
+            //     liquidTempf, pi_controller.Tl_hat, refLiquidTempf, 
+            //     0.0f, pi_controller.Integral, holderTemp.Value, 
+            //     ambientTempf, allow_integrate);
         }
     }
 }

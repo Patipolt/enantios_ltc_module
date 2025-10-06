@@ -21,6 +21,7 @@
 #define ESP_TICKER_CONTROLLER_TS_HZ (2.0f) // 2 Hz control ticker frequency
 #define ESP_TICKER_CONTROLLER_DT_S (1.0f / ESP_TICKER_CONTROLLER_TS_HZ) // Control ticker period in seconds
 #define UPDATE_TEC_SECOND 60.0f // Update TEC target every N control ticks
+#define STEADYSTATETHRESHOLD 0.1f // Threshold for determining steady state in °C
 
 // Configuration for Testing Controller
 #define TEMPTIME_CT 10              // Time between temp changes in minute
