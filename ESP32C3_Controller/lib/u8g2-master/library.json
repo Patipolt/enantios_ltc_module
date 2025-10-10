@@ -1,0 +1,25 @@
+{
+  "name": "u8g2-master",
+  "version": "1.0.0",
+  "description": "U8g2 library (component copy) trimmed for PlatformIO",
+  "authors": [
+    {
+      "name": "Copied from upstream u8g2",
+      "maintainer": false
+    }
+  ],
+  "license": "public-domain",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/olikraus/u8g2"
+  },
+  "frameworks": ["arduino", "espidf"],
+  "platforms": ["espressif32"],
+  "build": {
+    "srcFilter": [
+      "+<csrc/*>",
+      "+<cppsrc/*>",
+      "-<sys/*>"
+    ]
+  }
+}

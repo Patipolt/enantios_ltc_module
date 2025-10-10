@@ -14,6 +14,8 @@
 #include "EspTicker.h"
 #include "PI_Controller.h"
 #include "config.h"
+// SSD1306 display
+#include "SSD1306_128x64.h"
 
 #if CONFIG_IDF_TARGET_ESP32C3
 #warning "Building for ESP32C3"
@@ -48,6 +50,9 @@ MeParLongFields outputStageEnable;          // 0 = Static Off (Disabled), 1 = St
 MeParLongFields deviceStatus;               // 1 = Ready, 2 = Run
 MeParLongFields temperatureIsStable;        // 0 = Idle, 1 = Controlling, 2 = Stable
 
+// Setup the SSD1306 OLED display (400 kHz)
+SSD1306_128X64 *oled = nullptr;
+
 // Setup the UART for TEC controller communication 
 UART uart_TECController(ESP32_RX_PIN, ESP32_TX_PIN, ESP32_BAUD_RATE, 256, UART_NUM_1);
 
@@ -61,7 +66,6 @@ bool control_enabled = false;
 float controller_Tl_hat = 0.0f;
 float controller_Integral = 0.0f;
 float controller_rh = 0.0f;
-
 
 // Setup the MAX31865 RTD sensor
 Adafruit_MAX31865 ambientTemp = Adafruit_MAX31865(ESP32_RTD_CS_PIN, ESP32_RTD_DI_PIN, ESP32_RTD_DO_PIN, ESP32_RTD_CLK_PIN);
@@ -178,6 +182,24 @@ void data_acquisition_task(void *pvParameters) {
     }
 }
 
+// simple mapping for MePort errors (extend as needed)
+static const char* MePortErrorToString(int32_t err) {
+    switch (err) {
+        case 0:  return "No error";
+        case MEPORT_ERROR_CMD_NOT_AVAILABLE: return "Cmd not available";
+        case MEPORT_ERROR_DEVICE_BUSY:       return "Device busy";
+        case MEPORT_ERROR_GENERAL_COM:       return "General com error";
+        case MEPORT_ERROR_FORMAT:            return "Format error";
+        case MEPORT_ERROR_PAR_NOT_AVAILABLE: return "Param N/A";
+        case MEPORT_ERROR_PAR_NOT_WRITABLE:  return "Param not writable";
+        case MEPORT_ERROR_PAR_OUT_OF_RANGE:  return "Param out of range";
+        case MEPORT_ERROR_PAR_INST_NOT_AVAILABLE: return "Instance N/A";
+        case MEPORT_ERROR_SET_TIMEOUT:       return "Set timeout";
+        case MEPORT_ERROR_QUERY_TIMEOUT:     return "Query timeout";
+        default: return "Unknown error";
+    }
+}
+
 void update_status(void *pvParameters) {
     // Setup ESP Ticker for high-resolution timing updating values
     EspTicker espTicker_Update;
@@ -213,6 +235,7 @@ void update_status(void *pvParameters) {
         MeCom_TEC_Ope_OutputStageEnable(TEC_ADDRESS, TEC_INSTANCE, &outputStageEnable, MeGet);
         MeCom_COM_DeviceStatus(TEC_ADDRESS, &deviceStatus, MeGet);
         MeCom_TEC_Mon_TemperatureIsStable(TEC_ADDRESS, TEC_INSTANCE, &temperatureIsStable, MeGet);
+    
     }
 }
 
@@ -304,6 +327,15 @@ void serial_pc_communication_task(void *pvParameters) {
                 refLiquidTempf = tempStr.toFloat();
                 ct_counter = 0;
                 do_control = true; // Force control update
+
+            } else if (command == "RESET_LTC") {
+                pi_controller.reset();
+                ct_counter = 0;
+                control_enabled = false;
+                do_control = false;
+
+            } else if (command == "RESET_TEC") {
+                MeCom_ResetDevice(TEC_ADDRESS);
 
             } else {
                 printf("Unknown command\n");
@@ -439,6 +471,18 @@ extern "C" void app_main(void)
         return;
     }
 
+
+    // SSD1306 display
+    oled = new SSD1306_128X64(SSD1306_SDA_PIN, SSD1306_SCL_PIN, 400000, I2C_NUM_0, 0x3C);
+    if (oled == nullptr) {
+        ESP_LOGE(TAG, "Failed to allocate SSD1306 object");
+    }
+    // Show a startup message
+    oled->display_powerOn();
+    vTaskDelay(pdMS_TO_TICKS(10000));
+    // Clear and show ready
+    oled->display_image(0, 0, FRAME_WIDTH, FRAME_HEIGHT, FRAME);
+
     // Disable TEC output stage
     outputStageEnable.Value = 0; // Disable TEC output stage
     MeCom_TEC_Ope_OutputStageEnable(TEC_ADDRESS, TEC_INSTANCE, &outputStageEnable, MeSet);
@@ -474,6 +518,17 @@ extern "C" void app_main(void)
 #endif
 
     while (1) {
-        vTaskDelay(pdMS_TO_TICKS(1000));
+        vTaskDelay(pdMS_TO_TICKS(500));
+        // Update display
+        int32_t err = MePort_LastError; // read volatile
+        if (oled) {
+            char buf[64];
+            snprintf(buf, sizeof(buf), "%s(%d)", MePortErrorToString(err), int(err));
+            oled->update_values(controller_Tl_hat, refLiquidTempf, holderTemp.Value, controller_rh, ambientTempf, controller_Integral, buf);
+            if (err != 0) {
+                // clear only if no error
+                MePort_LastError = 0; // clear volatile
+            }
+        }
     }
 }

@@ -242,6 +242,8 @@ void MePort_SemaphorGive(void)
 #ifndef ARDUINO
 void MePort_ErrorThrow(int32_t ErrorNr)
 {
+    // store last error for external observation
+    MePort_LastError = ErrorNr;
     switch (ErrorNr)
     {
     case MEPORT_ERROR_CMD_NOT_AVAILABLE:
@@ -285,4 +287,8 @@ void MePort_ErrorThrow(int32_t ErrorNr)
         break;
     }
 }
+#endif
+
+#ifndef ARDUINO
+volatile int32_t MePort_LastError = 0;
 #endif

@@ -37,6 +37,8 @@ extern void MePort_ReceiveByte(int8_t* arr);
 extern void MePort_SemaphorTake(uint32_t TimeoutMs);
 extern void MePort_SemaphorGive(void);
 extern void MePort_ErrorThrow(int32_t ErrorNr);
+// Last error code produced by MePort_ErrorThrow (0 == no error)
+extern volatile int32_t MePort_LastError;
 #endif
 
 #ifndef ARDUINO
