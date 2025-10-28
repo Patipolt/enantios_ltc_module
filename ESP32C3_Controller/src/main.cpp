@@ -29,6 +29,7 @@ static const char *TAG = "main";
 // Set mode
 bool systemIndentification = false;
 bool testingController = false;
+bool enantios = true;
 
 // Onboard LED
 #if CONFIG_IDF_TARGET_ESP32C3
@@ -77,7 +78,7 @@ EspTicker *espTicker_ID;
 EspTicker *espTicker_CT;
 
 // Temp for data acquisition task
-static const float tempArray[10] = {30.0f, 50.0f, 50.0f, 23.4f, 10.0f, 33.8f, 45.0f, 24.4f, 35.0f, 25.0f};
+static const float tempArray[10] = {35.2f, 50.0f, 38.5f, 23.4f, 9.75f, 33.8f, 45.0f, 24.4f, 35.0f, 25.0f};
 
 // Temperature-related variables
 float refLiquidTempf;
@@ -210,23 +211,37 @@ void update_status(void *pvParameters) {
 
         // Temperature readings
         ambientTempf = calibrate_ambient_temp_sensor(ambientTemp.temperature(RTD_NOMINAL_PT100, RTD_RREF_PT100));
-        liquidTempf = calibrate_liquid_temp_sensor(liquidTemp.temperature(RTD_NOMINAL_PT1000, RTD_RREF_PT1000));
-
+        if (!enantios) {
+            liquidTempf = calibrate_liquid_temp_sensor(liquidTemp.temperature(RTD_NOMINAL_PT1000, RTD_RREF_PT1000));
+        }
         uint8_t ambientFault = ambientTemp.readFault();
         uint8_t liquidFault = liquidTemp.readFault();
         if (ambientFault) {
             printf("PT100 Fault: 0x%02X\n", ambientFault);
             ambientTemp.clearFault();
         }
-        if (liquidFault) {
-            printf("PT1000 Fault: 0x%02X\n", liquidFault);
-            liquidTemp.clearFault();
+        if (!enantios) {
+            if (liquidFault) {
+                printf("PT1000 Fault: 0x%02X\n", liquidFault);
+                liquidTemp.clearFault();
+            }
         }
-        if (ambientFault || liquidFault) {
-            setLed(true);
+
+        if (!enantios) {
+            if (ambientFault || liquidFault) {
+                setLed(true);
+            }
+            else {
+                setLed(false);
+            }
         }
         else {
-            setLed(false);
+            if (ambientFault) {
+                setLed(true);
+            }
+            else {
+                setLed(false);
+            }
         }
 
         //TEC Controller readings

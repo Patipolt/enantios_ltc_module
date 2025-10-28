@@ -2,17 +2,17 @@
 #define CONFIG_H_
 
 // Configuration for ESP Ticker (high-resolution timer)
-#define ESP_TICKER_UPDATE_TIMER_HZ 5.0f   // 5 Hz ticker frequency
+#define ESP_TICKER_UPDATE_TIMER_HZ 2.0f   // 2 Hz ticker frequency
 
 // Configuration for PI Controller
-// #define ALPHA -0.00561624f      // -0.00576337 for office
-#define ALPHA -0.00576337f
-// #define BETA 0.0047467f         // 0.00515492  for office
-#define BETA 0.00515492f
-// #define GAMMA 0.000979502f      // 0.000760349 for office
-#define GAMMA 0.000760349f
-#define PI_CONTROLLER_KP 0.510498f
-#define PI_CONTROLLER_KI 0.0026381f
+// #define ALPHA -0.00561624f       // -0.00576337 for office
+#define ALPHA -0.00655611f          // this value is from new case
+// #define BETA 0.0047467f          // 0.00515492  for office
+#define BETA 0.00597771f            // this value is from new case
+// #define GAMMA 0.000979502f       // 0.000760349 for office
+#define GAMMA 0.00064153f          // this value is from new case
+#define PI_CONTROLLER_KP 0.440232f
+#define PI_CONTROLLER_KI 0.00255163f
 #define ANTI_WINDUP_UPPER 20.0f
 #define ANTI_WINDUP_LOWER -20.0f
 #define SATURATION_UPPER 90.0f
@@ -79,6 +79,9 @@
 #if CONFIG_IDF_TARGET_ESP32C3
 #define SSD1306_SDA_PIN GPIO_NUM_3       // Default SDA pin
 #define SSD1306_SCL_PIN GPIO_NUM_6       // Default SCL pin
+#elif CONFIG_IDF_TARGET_ESP32
+#define SSD1306_SDA_PIN GPIO_NUM_21      // Default SDA pin for ESP32
+#define SSD1306_SCL_PIN GPIO_NUM_22      // Default SCL pin for ESP32
 #endif
 
 #define ZHAW_LOGO_WIDTH     62

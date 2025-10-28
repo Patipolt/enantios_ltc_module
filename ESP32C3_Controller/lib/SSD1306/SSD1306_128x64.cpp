@@ -167,21 +167,40 @@ void SSD1306_128X64::update_values(float predicted_liquid_temp, float liquid_set
     u8g2_DrawBox(&m_u8g2, 83, 35, 40, 11);
     u8g2_DrawBox(&m_u8g2, 14, 50, 111, 11);
 
+    int first_row_y = 12;
+    int second_row_y = first_row_y + 16;
+    int third_row_y = second_row_y + 16;
+    int first_col_text_x = 20;
+    int first_col_C_x = first_col_text_x + 25;
+    int second_col_text_x = 85;
+    int second_col_C_x = second_col_text_x + 25;
+    
     u8g2_SetDrawColor(&m_u8g2, 1);
-    u8g2_SetFont(&m_u8g2, u8g2_font_6x13B_tf);
+    u8g2_SetFont(&m_u8g2, u8g2_font_5x8_tf);
     char buffer[10];
+    // Add "00b0" + "C" at the end of the float number
     sprintf(buffer, "%.2f", predicted_liquid_temp);
-    u8g2_DrawStr(&m_u8g2, 20, 14, buffer);
+    u8g2_DrawStr(&m_u8g2, first_col_text_x, first_row_y, buffer);
+    u8g2_DrawGlyph(&m_u8g2, first_col_C_x, first_row_y, 0x00B0); // Degree symbol
+    u8g2_DrawStr(&m_u8g2, first_col_C_x + 5, first_row_y, "C");
     sprintf(buffer, "%.2f", liquid_setpoint);
-    u8g2_DrawStr(&m_u8g2, 85, 14, buffer);
+    u8g2_DrawStr(&m_u8g2, second_col_text_x, first_row_y, buffer);
+    u8g2_DrawGlyph(&m_u8g2, second_col_C_x, first_row_y, 0x00B0); // Degree symbol
+    u8g2_DrawStr(&m_u8g2, second_col_C_x + 5, first_row_y, "C");
     sprintf(buffer, "%.2f", holder_temp);
-    u8g2_DrawStr(&m_u8g2, 20, 30, buffer);
+    u8g2_DrawStr(&m_u8g2, first_col_text_x, second_row_y, buffer);
+    u8g2_DrawGlyph(&m_u8g2, first_col_C_x, second_row_y, 0x00B0); // Degree symbol
+    u8g2_DrawStr(&m_u8g2, first_col_C_x + 5, second_row_y, "C");
     sprintf(buffer, "%.2f", controller_output);
-    u8g2_DrawStr(&m_u8g2, 85, 30, buffer);
+    u8g2_DrawStr(&m_u8g2, second_col_text_x, second_row_y, buffer);
+    u8g2_DrawGlyph(&m_u8g2, second_col_C_x, second_row_y, 0x00B0); // Degree symbol 
+    u8g2_DrawStr(&m_u8g2, second_col_C_x + 5, second_row_y, "C");
     sprintf(buffer, "%.2f", ambient_temp);
-    u8g2_DrawStr(&m_u8g2, 20, 45, buffer);
+    u8g2_DrawStr(&m_u8g2, first_col_text_x, third_row_y, buffer);
+    u8g2_DrawGlyph(&m_u8g2, first_col_C_x, third_row_y, 0x00B0); // Degree symbol
+    u8g2_DrawStr(&m_u8g2, first_col_C_x + 5, third_row_y, "C");
     sprintf(buffer, "%.2f", integral);
-    u8g2_DrawStr(&m_u8g2, 85, 45, buffer);
+    u8g2_DrawStr(&m_u8g2, second_col_text_x, third_row_y, buffer);
 
     u8g2_SetFont(&m_u8g2, u8g2_font_squeezed_r7_tr);
     u8g2_DrawStr(&m_u8g2, 16, 60, message);

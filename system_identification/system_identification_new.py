@@ -11,9 +11,9 @@ import os
 # ===================================================================
 
 
-if not os.path.isfile('system_identification_4_near_holder_office.csv'):
+if not os.path.isfile('system_identification_5_new_case.csv'):
     raise FileNotFoundError("File not found!")
-df =pd.read_csv('system_identification_4_near_holder_office.csv')
+df =pd.read_csv('system_identification_5_new_case.csv')
 df.columns = df.columns.str.strip() # remove any leading/trailing spaces in column names
 
 
@@ -24,7 +24,7 @@ Rh = df["Holder_Setpoint"].to_numpy(dtype=float)
 I = df["Current"].to_numpy(dtype=float)
 V = df["Voltage"].to_numpy(dtype=float)
 x = np.arange(len(df))
-t = 0.5 * x  # assuming constant 0.5s sampling interval
+t = 0.2 * x  # assuming constant 0.2s sampling interval
 
 # # compute u = V * I (power in Watts) but always take the sign from I
 u = V * I
@@ -440,18 +440,38 @@ X_dev = np.column_stack([
 Y_dev = dTl
 alpha_dev, beta_dev, gamma_dev = np.linalg.lstsq(X_dev, Y_dev, rcond=None)[0]
 print(f"1-state deviation model coefficients:\nalpha={alpha_dev:.6g}, beta={beta_dev:.6g}, gamma={gamma_dev:.6g}")
+
+# If system identification sampling time is different than controller sampling time, adjust alpha, beta, gamma here
+ID_ts = 0.2  # system identification sampling time
+controller_ts = 0.5  # controller sampling time
+if ID_ts != controller_ts:
+    scale_factor = controller_ts / ID_ts
+    alpha_dev_ct = alpha_dev * scale_factor
+    beta_dev_ct  = beta_dev * scale_factor
+    gamma_dev_ct = gamma_dev * scale_factor
+    print(f"Adjusted for controller ts={controller_ts}s: alpha={alpha_dev_ct:.6g}, beta={beta_dev_ct:.6g}, gamma={gamma_dev_ct:.6g}")
+
 #IMC / alpha tuning parameters
-ts = 0.5
 Alpha = 180
 Theta = 10
-thau = -ts/alpha_dev
-a = (beta_dev*thau)/ts
-b = (gamma_dev*thau)/ts
-Kp = thau/(a*(Alpha+Theta))
-Ti = thau+Theta
-Ki = (Kp*ts)/Ti
-print(f"Thau = {thau:.6g}, a = {a:.6g}, b = {b:.6g}")
-print(f"IMC/Kp/Ti tuning parameters:\nKp={Kp:.6g}, Ti={Ti:.6g}, Ki={Ki:.6g}")
+if ID_ts == controller_ts:
+    thau = -controller_ts/alpha_dev
+    a = (beta_dev*thau)/controller_ts
+    b = (gamma_dev*thau)/controller_ts
+    Kp = thau/(a*(Alpha+Theta))
+    Ti = thau+Theta
+    Ki = (Kp*controller_ts)/Ti
+    print(f"Thau = {thau:.6g}, a = {a:.6g}, b = {b:.6g}")
+    print(f"IMC/Kp/Ti tuning parameters:\nKp={Kp:.6g}, Ti={Ti:.6g}, Ki={Ki:.6g}")
+else:
+    thau = -controller_ts/alpha_dev_ct
+    a = (beta_dev_ct*thau)/controller_ts
+    b = (gamma_dev_ct*thau)/controller_ts
+    Kp = thau/(a*(Alpha+Theta))
+    Ti = thau+Theta
+    Ki = (Kp*controller_ts)/Ti
+    print(f"Thau = {thau:.6g}, a = {a:.6g}, b = {b:.6g}")
+    print(f"IMC/Kp/Ti tuning parameters:\nKp={Kp:.6g}, Ti={Ti:.6g}, Ki={Ki:.6g}")
 
 # # read data from other file to test the model
 # df =pd.read_csv('system_identification_1_near_holder.csv')
